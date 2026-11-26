@@ -1,0 +1,26 @@
+#ifndef MT_H
+#define MT_H
+
+#include <random>
+
+// Singleton : une seule instance de std::mt19937 dans tout le programme.
+class MT
+{
+private:
+    std::mt19937 _generator;
+
+    MT(); // constructeur prive : personne ne peut creer un MT directement
+
+    // Acces a l'unique instance.
+    static MT& getInstance();
+
+public:
+    // On interdit la copie et l'affectation pour garantir l'unicite.
+    MT(const MT&) = delete;
+    MT& operator=(const MT&) = delete;
+
+    static double rand_unif(); // U([0, 1])
+    static double rand_norm(); // N(0, 1)
+};
+
+#endif
