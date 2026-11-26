@@ -1,0 +1,24 @@
+# Fichiers generes par Visual Studio
+.vs/
+x64/
+Debug/
+Release/
+*.user
+*.suo
+*.db
+*.opendb
+*.ipch
+
+# Fichiers de compilation
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.idb
+*.o
+*.out
+
+# Archives et fichiers systeme
+*.zip
+.DS_Store
+Thumbs.db
