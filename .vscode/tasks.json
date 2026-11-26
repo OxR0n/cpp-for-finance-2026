@@ -4,7 +4,7 @@
         {
             "type": "shell",
             "label": "Build projet (src + test actif)",
-            "command": "mkdir -p build && /usr/bin/clang++ -std=c++17 -g -Wall src/*.cpp '${file}' -o 'build/${fileBasenameNoExtension}'",
+            "command": "mkdir -p build && /usr/bin/clang++ -std=c++17 -g -Wall -Isrc src/*.cpp '${file}' -o 'build/${fileBasenameNoExtension}'",
             "options": {
                 "cwd": "${workspaceFolder}"
             },

@@ -1,6 +1,6 @@
 {
     "code-runner.executorMap": {
-        "cpp": "cd \"$workspaceRoot\" && mkdir -p build && /usr/bin/clang++ -std=c++17 -g -Wall src/*.cpp \"$fullPath\" -o \"build/$fileNameWithoutExt\" && \"./build/$fileNameWithoutExt\""
+        "cpp": "cd \"$workspaceRoot\" && mkdir -p build && /usr/bin/clang++ -std=c++17 -g -Wall -Isrc src/*.cpp \"$fullPath\" -o \"build/$fileNameWithoutExt\" && \"./build/$fileNameWithoutExt\""
     },
     "code-runner.fileDirectoryAsCwd": false,
     "code-runner.saveAllFilesBeforeRun": true,
