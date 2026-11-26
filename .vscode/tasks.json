@@ -1,0 +1,18 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "type": "shell",
+            "label": "Build projet (src + test actif)",
+            "command": "mkdir -p build && /usr/bin/clang++ -std=c++17 -g -Wall src/*.cpp '${file}' -o 'build/${fileBasenameNoExtension}'",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": ["$gcc"],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        }
+    ]
+}
