@@ -4,15 +4,6 @@ Implémentation de trois méthodes de valorisation d'options :
 formule fermée de Black-Scholes, arbre binomial (Cox-Ross-Rubinstein)
 et Monte Carlo. Options vanilla, digitales, asiatiques et américaines.
 
-## Équipe
-
-| Nom | Prénom | Parties traitées |
-|-----|--------|------------------|
-| ... | ...    | Partie I — Black-Scholes |
-| ... | ...    | Partie II — CRR et digitales |
-| ... | ...    | Partie III — Asiatiques et Monte Carlo |
-| ... | ...    | Partie IV — Américaines |
-
 ## Structure du dépôt
 
 - `src/` : code du projet, un `.h` et un `.cpp` par classe
