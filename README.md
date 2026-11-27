@@ -33,16 +33,20 @@ Outils  : BinaryTree<T> (template), MT (singleton, std::mt19937)
 
 ## Compiler et tester
 
-### Visual Studio 2022
-1. Créer un projet « Console App » vide.
-2. Ajouter tous les fichiers de `src/`, puis **un seul** fichier de `tests/`.
-3. Compiler et exécuter (Ctrl+F5).
+### VS Code + Code Runner (macOS)
+Le dépôt inclut un dossier `.vscode/` préconfiguré pour macOS afin de lancer les tests directement avec l'extension **Code Runner** (`formulahendry.code-runner`). 
+*(Ce dossier est spécifique à cette configuration : si vous utilisez un autre OS ou préférez compiler à la main, ignorez-le et passez par le terminal ci-dessous.)*
 
-### En ligne de commande (Git Bash, Linux, macOS)
+1. Ouvrir le projet dans **VS Code** et installer l'extension **Code Runner**.
+2. Ouvrir **un seul** fichier de test (`tests/test1.cpp`, `tests/test2.cpp` ou `tests/test3.cpp`).
+3. Cliquer sur **Run Code** (`▶` en haut à droite, ou `Ctrl + Option + N`).
+
+### En ligne de commande (macOS / Linux)
+Depuis la racine du projet :
+
 ```bash
-g++ -std=c++17 src/*.cpp tests/main.cpp -o projet
-./projet
-```
+mkdir -p build
+clang++ -std=c++17 -Wall -Isrc src/*.cpp tests/test1.cpp -o build/test1 && ./build/test1
 
 ## Rendu
 
