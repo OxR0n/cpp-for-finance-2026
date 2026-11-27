@@ -9,7 +9,7 @@ private:
     double _strike;
 
 public:
-    AmericanCallOption(double strike, double expiry);
+    AmericanCallOption(double expiry, double strike);
 
     double payoff(double z) const override;
 };

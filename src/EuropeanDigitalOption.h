@@ -17,7 +17,7 @@ protected:
 public:
     enum class optionType { call, put };
 
-    EuropeanDigitalOption(double strike, double expiry);
+    EuropeanDigitalOption(double expiry, double strike);
 
     virtual optionType GetOptionType() const = 0;
 };

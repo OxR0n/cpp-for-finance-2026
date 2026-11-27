@@ -1,6 +1,6 @@
 #include "AmericanCallOption.h"
 
-AmericanCallOption::AmericanCallOption(double strike, double expiry)
+AmericanCallOption::AmericanCallOption(double expiry, double strike)
     : AmericanOption(expiry), _strike(strike)
 {
 }

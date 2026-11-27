@@ -27,9 +27,9 @@ CRRPricer::CRRPricer(Option* option, int depth, double asset_price,
 CRRPricer::CRRPricer(Option* option, int depth, double asset_price,
                      double r, double volatility)
     : CRRPricer(option, depth, asset_price,
-        std::exp((r + volatility * volatility / 2.0) * (option->getExpiry() / depth)
+        std::exp((r - volatility * volatility / 2.0) * (option->getExpiry() / depth)
                  + volatility * std::sqrt(option->getExpiry() / depth)) - 1.0,
-        std::exp((r + volatility * volatility / 2.0) * (option->getExpiry() / depth)
+        std::exp((r - volatility * volatility / 2.0) * (option->getExpiry() / depth)
                  - volatility * std::sqrt(option->getExpiry() / depth)) - 1.0,
         std::exp(r * (option->getExpiry() / depth)) - 1.0)
 {

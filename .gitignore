@@ -22,3 +22,4 @@ Release/
 *.zip
 .DS_Store
 Thumbs.db
+build/

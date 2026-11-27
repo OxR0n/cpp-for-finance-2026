@@ -1,6 +1,6 @@
 #include "AmericanPutOption.h"
 
-AmericanPutOption::AmericanPutOption(double strike, double expiry)
+AmericanPutOption::AmericanPutOption(double expiry, double strike)
     : AmericanOption(expiry), _strike(strike)
 {
 }
