@@ -7,7 +7,7 @@
 #include <string>
 
 // Arbre binaire generique utilise par la methode CRR.
-// Template : declaration ET definition dans le .h (cf. cours).
+// Template : declaration ET definition dans le .h.
 template <typename T>
 class BinaryTree
 {
