@@ -1,7 +1,7 @@
 #include "EuropeanVanillaOption.h"
 #include <stdexcept>
 
-EuropeanVanillaOption::EuropeanVanillaOption(double strike, double expiry)
+EuropeanVanillaOption::EuropeanVanillaOption(double expiry, double strike)
     : Option(expiry), _strike(strike) // on appelle le constructeur de la classe mere
 {
     // Consigne : les arguments doivent etre non negatifs.

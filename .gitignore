@@ -10,6 +10,7 @@ Release/
 *.ipch
 
 # Fichiers de compilation
+build/
 *.obj
 *.exe
 *.pdb

@@ -12,7 +12,7 @@
 int main()
 {
     // Partie I : Black-Scholes
-    CallOption call(100.0, 1.0);
+    CallOption call(1.0, 100.0); // (expiry, strike)
     BlackScholesPricer bs(&call, 100.0, 0.05, 0.2);
     std::cout << "BS call : " << bs() << ", delta : " << bs.delta() << std::endl;
 
@@ -52,7 +52,7 @@ int main()
     std::cout << "MC asian : " << mc_asian() << std::endl;
 
     // Partie IV : americaine
-    AmericanPutOption am_put(100.0, 1.0);
+    AmericanPutOption am_put(1.0, 100.0); // (expiry, strike)
     CRRPricer crr_am(&am_put, 100, 100.0, 0.05, 0.2);
     std::cout << "CRR americain : " << crr_am() << std::endl;
     std::cout << "Exercice au noeud (0,0) : " << crr_am.getExercise(0, 0) << std::endl;

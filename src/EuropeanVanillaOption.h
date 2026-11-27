@@ -20,7 +20,7 @@ protected:
 public:
     enum class optionType { call, put };
 
-    EuropeanVanillaOption(double strike, double expiry);
+    EuropeanVanillaOption(double expiry, double strike);
 
     // Chaque classe fille dira si elle est un call ou un put.
     virtual optionType GetOptionType() const = 0;

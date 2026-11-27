@@ -1,7 +1,7 @@
 #include "EuropeanDigitalOption.h"
 #include <stdexcept>
 
-EuropeanDigitalOption::EuropeanDigitalOption(double strike, double expiry)
+EuropeanDigitalOption::EuropeanDigitalOption(double expiry, double strike)
     : Option(expiry), _strike(strike)
 {
     if (strike < 0.0 || expiry < 0.0)

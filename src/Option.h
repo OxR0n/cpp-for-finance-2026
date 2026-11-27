@@ -6,8 +6,8 @@
 // Classe abstraite de base pour toutes les options du projet.
 class Option
 {
-protected:
-    // Protected (consigne du TD) : les classes filles peuvent lire _expiry.
+private:
+    // Private (consigne du sujet) : les classes filles passent par getExpiry().
     double _expiry;
 
 public:
