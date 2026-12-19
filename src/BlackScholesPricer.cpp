@@ -1,25 +1,27 @@
 #include "BlackScholesPricer.h"
+#include <algorithm>
 #include <cmath>
+#include <limits>
 
-// Constante pi, necessaire pour la densite de la loi normale (delta digital).
-const double PI = 3.14159265358979323846;
+namespace
+{
+constexpr double pi = 3.14159265358979323846;
+}
 
 BlackScholesPricer::BlackScholesPricer(EuropeanVanillaOption* option, double asset_price,
                                        double interest_rate, double volatility)
     : _option(option), _asset_price(asset_price), _interest_rate(interest_rate),
-      _volatility(volatility), _is_digital(false)
+      _volatility(volatility), _strike(option->_strike),
+      _is_call(option->GetOptionType() == EuropeanVanillaOption::optionType::call), _is_digital(false)
 {
-    _strike = option->_strike; // acces direct autorise : BlackScholesPricer est friend
-    _is_call = (option->GetOptionType() == EuropeanVanillaOption::optionType::call);
 }
 
 BlackScholesPricer::BlackScholesPricer(EuropeanDigitalOption* option, double asset_price,
                                        double interest_rate, double volatility)
     : _option(option), _asset_price(asset_price), _interest_rate(interest_rate),
-      _volatility(volatility), _is_digital(true)
+      _volatility(volatility), _strike(option->_strike),
+      _is_call(option->GetOptionType() == EuropeanDigitalOption::optionType::call), _is_digital(true)
 {
-    _strike = option->_strike; // idem : friend
-    _is_call = (option->GetOptionType() == EuropeanDigitalOption::optionType::call);
 }
 
 double BlackScholesPricer::normalCDF(double x) const
@@ -28,59 +30,86 @@ double BlackScholesPricer::normalCDF(double x) const
     return 0.5 * std::erfc(-x / std::sqrt(2.0));
 }
 
+double BlackScholesPricer::computeD1(double expiry, double total_volatility) const
+{
+    const double drift = _interest_rate + _volatility * _volatility / 2.0;
+    return (std::log(_asset_price / _strike) + drift * expiry) / total_volatility;
+}
+
 double BlackScholesPricer::operator()() const
 {
-    double T = _option->getExpiry();
-    double S = _asset_price;
-    double K = _strike;
-    double r = _interest_rate;
-    double sigma = _volatility;
+    const double expiry = _option->getExpiry();
+    if (expiry == 0.0)
+    {
+        return _option->payoff(_asset_price);
+    }
 
-    double d1 = (std::log(S / K) + (r + sigma * sigma / 2.0) * T) / (sigma * std::sqrt(T));
-    double d2 = d1 - sigma * std::sqrt(T);
+    const double discount_factor = std::exp(-_interest_rate * expiry);
+    const double discounted_strike = _strike * discount_factor;
+    if (_asset_price == 0.0 || _strike == 0.0 || _volatility == 0.0)
+    {
+        // Dans le cas deterministe, le payoff se deduit du prix d'exercice actualise.
+        if (_is_digital)
+        {
+            const bool pays = _is_call ? _asset_price >= discounted_strike : _asset_price <= discounted_strike;
+            return pays ? discount_factor : 0.0;
+        }
+        const double exercise_value = _is_call ? _asset_price - discounted_strike : discounted_strike - _asset_price;
+        return std::max(exercise_value, 0.0);
+    }
+
+    const double total_volatility = _volatility * std::sqrt(expiry);
+    const double d1 = computeD1(expiry, total_volatility);
+    const double d2 = d1 - total_volatility;
 
     if (_is_digital)
     {
-        if (_is_call)
-        {
-            return std::exp(-r * T) * normalCDF(d2);
-        }
-        return std::exp(-r * T) * normalCDF(-d2);
+        return discount_factor * normalCDF(_is_call ? d2 : -d2);
     }
 
     if (_is_call)
     {
-        return S * normalCDF(d1) - K * std::exp(-r * T) * normalCDF(d2);
+        return _asset_price * normalCDF(d1) - discounted_strike * normalCDF(d2);
     }
-    return K * std::exp(-r * T) * normalCDF(-d2) - S * normalCDF(-d1);
+    return discounted_strike * normalCDF(-d2) - _asset_price * normalCDF(-d1);
 }
 
 double BlackScholesPricer::delta() const
 {
-    double T = _option->getExpiry();
-    double S = _asset_price;
-    double K = _strike;
-    double r = _interest_rate;
-    double sigma = _volatility;
-
-    double d1 = (std::log(S / K) + (r + sigma * sigma / 2.0) * T) / (sigma * std::sqrt(T));
-    double d2 = d1 - sigma * std::sqrt(T);
-
-    if (_is_digital)
+    if (_strike == 0.0 && (!_is_digital || _is_call))
     {
-        // Densite de la loi normale centree reduite en d2.
-        double densite = std::exp(-d2 * d2 / 2.0) / std::sqrt(2.0 * PI);
-        double delta_digital = std::exp(-r * T) * densite / (S * sigma * std::sqrt(T));
+        return !_is_digital && _is_call ? 1.0 : 0.0;
+    }
+
+    const double expiry = _option->getExpiry();
+    if (expiry == 0.0 || _asset_price == 0.0 || _strike == 0.0 || _volatility == 0.0)
+    {
+        const double discounted_strike = _strike * std::exp(-_interest_rate * expiry);
+        if (_asset_price == discounted_strike)
+        {
+            // Le prix n'est pas derivable au seuil d'exercice dans le cas deterministe.
+            return std::numeric_limits<double>::quiet_NaN();
+        }
+        if (_is_digital)
+        {
+            return 0.0;
+        }
         if (_is_call)
         {
-            return delta_digital;
+            return _asset_price > discounted_strike ? 1.0 : 0.0;
         }
-        return -delta_digital;
+        return _asset_price < discounted_strike ? -1.0 : 0.0;
     }
 
-    if (_is_call)
+    const double total_volatility = _volatility * std::sqrt(expiry);
+    const double d1 = computeD1(expiry, total_volatility);
+    if (!_is_digital)
     {
-        return normalCDF(d1);
+        return _is_call ? normalCDF(d1) : -normalCDF(-d1);
     }
-    return normalCDF(d1) - 1.0;
+
+    const double d2 = d1 - total_volatility;
+    const double density = std::exp(-d2 * d2 / 2.0) / std::sqrt(2.0 * pi);
+    const double digital_delta = std::exp(-_interest_rate * expiry) * density / (_asset_price * total_volatility);
+    return _is_call ? digital_delta : -digital_delta;
 }

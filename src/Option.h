@@ -6,8 +6,7 @@
 // Classe abstraite de base pour toutes les options du projet.
 class Option
 {
-protected:
-    // Protected (consigne du TD) : les classes filles peuvent lire _expiry.
+private:
     double _expiry;
 
 public:
@@ -20,7 +19,7 @@ public:
     virtual double payoff(double z) const = 0;
 
     // Payoff sur un chemin complet. Par defaut : h(S_tm) (option europeenne).
-    virtual double payoffPath(const std::vector<double>& path) const;
+    virtual double payoffPath(std::vector<double> path) const;
 
     // Indicateurs utilises par les pricers (CRR, Monte Carlo).
     virtual bool isAsianOption() const;

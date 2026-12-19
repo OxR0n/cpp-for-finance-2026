@@ -15,8 +15,8 @@ public:
 
     std::vector<double> getTimeSteps() const;
 
-    // Deja virtuelle dans Option : on ne repete pas le mot-cle virtual (consigne).
-    double payoffPath(const std::vector<double>& path) const override;
+    // La formule du payoff sur le chemin est commune a toutes les options asiatiques.
+    double payoffPath(std::vector<double> path) const override final;
 
     bool isAsianOption() const override;
 };

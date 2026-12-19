@@ -8,16 +8,19 @@
 class BlackScholesMCPricer
 {
 private:
+    struct TimeStep
+    {
+        double drift;
+        double diffusion;
+    };
+
     Option* _option; // pointeur non proprietaire
     double _initial_price;
-    double _interest_rate;
-    double _volatility;
-
-    int _nb_paths;       // nombre de chemins deja generes
-    double _sum;         // somme des payoffs actualises
-    double _sum_sq;      // somme de leurs carres (pour l'intervalle de confiance)
-
-    std::vector<double> _time_steps; // dates d'observation du chemin
+    double _discount_factor;
+    std::vector<TimeStep> _time_steps;
+    int _nb_paths = 0;
+    double _payoff_sum = 0.0;
+    double _squared_payoff_sum = 0.0;
 
 public:
     BlackScholesMCPricer(Option* option, double initial_price,

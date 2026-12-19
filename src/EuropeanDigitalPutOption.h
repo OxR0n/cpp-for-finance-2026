@@ -9,7 +9,7 @@ public:
     using EuropeanDigitalOption::EuropeanDigitalOption;
 
     double payoff(double z) const override;
-    optionType GetOptionType() const override;
+    optionType GetOptionType() const override { return optionType::put; }
 };
 
 #endif

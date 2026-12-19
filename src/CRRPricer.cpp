@@ -1,6 +1,7 @@
 #include "CRRPricer.h"
 #include <cmath>
 #include <stdexcept>
+#include <vector>
 
 CRRPricer::CRRPricer(Option* option, int depth, double asset_price,
                      double up, double down, double interest_rate)
@@ -27,61 +28,59 @@ CRRPricer::CRRPricer(Option* option, int depth, double asset_price,
 CRRPricer::CRRPricer(Option* option, int depth, double asset_price,
                      double r, double volatility)
     : CRRPricer(option, depth, asset_price,
-        std::exp((r - volatility * volatility / 2.0) * (option->getExpiry() / depth)
-                 + volatility * std::sqrt(option->getExpiry() / depth)) - 1.0,
-        std::exp((r - volatility * volatility / 2.0) * (option->getExpiry() / depth)
-                 - volatility * std::sqrt(option->getExpiry() / depth)) - 1.0,
-        std::exp(r * (option->getExpiry() / depth)) - 1.0)
+        std::expm1((r + volatility * volatility / 2.0) * (option->getExpiry() / depth)
+                   + volatility * std::sqrt(option->getExpiry() / depth)),
+        std::expm1((r + volatility * volatility / 2.0) * (option->getExpiry() / depth)
+                   - volatility * std::sqrt(option->getExpiry() / depth)),
+        std::expm1(r * (option->getExpiry() / depth)))
 {
 }
 
 void CRRPricer::compute()
 {
-    double q = (_interest_rate - _down) / (_up - _down); // probabilite risque-neutre
-    bool americaine = _option->isAmericanOption();
+    const double up_probability = (_interest_rate - _down) / (_up - _down);
+    const double down_probability = 1.0 - up_probability;
+    const double risk_free_growth = 1.0 + _interest_rate;
+    const bool is_american = _option->isAmericanOption();
 
-    // Etape 1 : valeurs a l'expiry N, h(S(N, i)).
+    // On reutilise les puissances des facteurs 1 + U et 1 + D a chaque niveau.
+    std::vector<double> up_prices(_depth + 1);
+    std::vector<double> down_factors(_depth + 1);
     for (int i = 0; i <= _depth; i++)
     {
-        double S = _asset_price * std::pow(1.0 + _up, i) * std::pow(1.0 + _down, _depth - i);
-        double valeur = _option->payoff(S);
-        _tree.setNode(_depth, i, valeur);
-        if (americaine)
+        up_prices[i] = _asset_price * std::pow(1.0 + _up, i);
+        down_factors[i] = std::pow(1.0 + _down, i);
+    }
+
+    // A l'echeance, chaque noeud vaut son payoff.
+    for (int i = 0; i <= _depth; i++)
+    {
+        const double asset_price = up_prices[i] * down_factors[_depth - i];
+        _tree.setNode(_depth, i, _option->payoff(asset_price));
+        if (is_american)
         {
-            // A l'expiry, valeur intrinseque = valeur de continuation : on exerce.
             _exercise.setNode(_depth, i, true);
         }
     }
 
-    // Etape 2 : induction a rebours, de n = N-1 jusqu'a 0.
     for (int n = _depth - 1; n >= 0; n--)
     {
         for (int i = 0; i <= n; i++)
         {
-            double continuation = (q * _tree.getNode(n + 1, i + 1)
-                                   + (1.0 - q) * _tree.getNode(n + 1, i))
-                                  / (1.0 + _interest_rate);
+            const double continuation_value = (up_probability * _tree.getNode(n + 1, i + 1)
+                                             + down_probability * _tree.getNode(n + 1, i))
+                                            / risk_free_growth;
+            double option_value = continuation_value;
 
-            if (americaine)
+            if (is_american)
             {
-                double S = _asset_price * std::pow(1.0 + _up, i) * std::pow(1.0 + _down, n - i);
-                double intrinseque = _option->payoff(S);
-
-                if (intrinseque >= continuation)
-                {
-                    _tree.setNode(n, i, intrinseque);
-                    _exercise.setNode(n, i, true);
-                }
-                else
-                {
-                    _tree.setNode(n, i, continuation);
-                    _exercise.setNode(n, i, false);
-                }
+                const double asset_price = up_prices[i] * down_factors[n - i];
+                const double exercise_value = _option->payoff(asset_price);
+                const bool should_exercise = exercise_value >= continuation_value;
+                _exercise.setNode(n, i, should_exercise);
+                option_value = should_exercise ? exercise_value : continuation_value;
             }
-            else
-            {
-                _tree.setNode(n, i, continuation);
-            }
+            _tree.setNode(n, i, option_value);
         }
     }
 
@@ -115,19 +114,22 @@ double CRRPricer::operator()(bool closed_form)
             throw std::invalid_argument("Formule fermee reservee aux options europeennes.");
         }
 
-        double q = (_interest_rate - _down) / (_up - _down);
-        double somme = 0.0;
-        double coeff = 1.0; // coefficient binomial C(N, 0)
+        // Calcule les poids binomiaux en log pour eviter le debordement de C(N, i).
+        const double log_spread = std::log(_up - _down);
+        const double log_up_probability = std::log(_interest_rate - _down) - log_spread;
+        const double log_down_probability = std::log(_up - _interest_rate) - log_spread;
+        const double log_depth_factorial = std::lgamma(_depth + 1.0);
+        double expected_payoff = 0.0;
 
         for (int i = 0; i <= _depth; i++)
         {
-            double S = _asset_price * std::pow(1.0 + _up, i) * std::pow(1.0 + _down, _depth - i);
-            somme += coeff * std::pow(q, i) * std::pow(1.0 - q, _depth - i) * _option->payoff(S);
-
-            // Mise a jour iterative : C(N, i+1) = C(N, i) * (N - i) / (i + 1).
-            coeff = coeff * (_depth - i) / (i + 1.0);
+            const int down_steps = _depth - i;
+            const double log_weight = log_depth_factorial - std::lgamma(i + 1.0)
+                - std::lgamma(down_steps + 1.0) + i * log_up_probability + down_steps * log_down_probability;
+            const double asset_price = _asset_price * std::pow(1.0 + _up, i) * std::pow(1.0 + _down, down_steps);
+            expected_payoff += std::exp(log_weight) * _option->payoff(asset_price);
         }
-        return somme / std::pow(1.0 + _interest_rate, _depth);
+        return expected_payoff / std::pow(1.0 + _interest_rate, _depth);
     }
 
     if (!_computed)

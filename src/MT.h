@@ -14,11 +14,12 @@ private:
     // Acces a l'unique instance.
     static MT& getInstance();
 
-public:
     // On interdit la copie et l'affectation pour garantir l'unicite.
     MT(const MT&) = delete;
     MT& operator=(const MT&) = delete;
 
+public:
+    static void reseed(); // Redemarre la sequence de tirages a partir de la graine fixe.
     static double rand_unif(); // U([0, 1])
     static double rand_norm(); // N(0, 1)
 };

@@ -1,22 +1,23 @@
 #include "Option.h"
+#include <stdexcept>
 
 Option::Option(double expiry) : _expiry(expiry)
 {
 }
 
-Option::~Option()
-{
-    // Rien a liberer ici : pas d'allocation dynamique dans Option.
-}
+Option::~Option() = default;
 
 double Option::getExpiry() const
 {
     return _expiry;
 }
 
-double Option::payoffPath(const std::vector<double>& path) const
+double Option::payoffPath(std::vector<double> path) const
 {
-    // Version non redefinie : on ne garde que le dernier prix du chemin.
+    if (path.empty())
+    {
+        throw std::invalid_argument("Le chemin doit contenir au moins un prix.");
+    }
     return payoff(path.back());
 }
 

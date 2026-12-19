@@ -16,8 +16,8 @@ private:
     bool _is_call;
     bool _is_digital;
 
-    // Fonction de repartition de la loi normale, via std::erfc (conseil du sujet).
     double normalCDF(double x) const;
+    double computeD1(double expiry, double total_volatility) const;
 
 public:
     BlackScholesPricer(EuropeanVanillaOption* option, double asset_price,

@@ -9,7 +9,8 @@ public:
     using EuropeanVanillaOption::EuropeanVanillaOption;
 
     double payoff(double z) const override;
-    optionType GetOptionType() const override;
+    optionType GetOptionType() const override { return optionType::put; }
 };
 
 #endif
+

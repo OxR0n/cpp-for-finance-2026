@@ -1,8 +1,12 @@
 #include "MT.h"
 
-MT::MT() : _generator(std::random_device{}())
+namespace
 {
-    // Graine aleatoire fournie par random_device.
+constexpr std::mt19937::result_type seed = 1984;
+}
+
+MT::MT() : _generator(seed)
+{
 }
 
 MT& MT::getInstance()
@@ -10,6 +14,11 @@ MT& MT::getInstance()
     // Variable locale static : creee une seule fois, detruite a la fin du programme.
     static MT instance;
     return instance;
+}
+
+void MT::reseed()
+{
+    getInstance()._generator.seed(seed);
 }
 
 double MT::rand_unif()

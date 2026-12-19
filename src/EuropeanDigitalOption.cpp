@@ -6,7 +6,7 @@ EuropeanDigitalOption::EuropeanDigitalOption(double expiry, double strike)
 {
     if (strike < 0.0 || expiry < 0.0)
     {
-        throw std::invalid_argument("Strike et expiry doivent etre positifs.");
+        throw std::invalid_argument("Le strike et l'echeance doivent etre positifs ou nuls.");
     }
 }
 

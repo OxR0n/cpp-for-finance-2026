@@ -1,9 +1,33 @@
 #include "AsianOption.h"
+#include <cmath>
+#include <numeric>
+#include <stdexcept>
+
+namespace
+{
+double lastObservationTime(const std::vector<double>& time_steps)
+{
+    if (time_steps.empty())
+    {
+        throw std::invalid_argument("Il faut au moins une date d'observation.");
+    }
+
+    double previous_time = 0.0;
+    for (double time : time_steps)
+    {
+        if (!std::isfinite(time) || time < previous_time)
+        {
+            throw std::invalid_argument("Les dates d'observation doivent etre finies, positives ou nulles, et croissantes.");
+        }
+        previous_time = time;
+    }
+    return previous_time;
+}
+}
 
 AsianOption::AsianOption(const std::vector<double>& time_steps)
-    : Option(time_steps.back()), _time_steps(time_steps)
+    : Option(lastObservationTime(time_steps)), _time_steps(time_steps)
 {
-    // La maturity est la derniere date du chemin.
 }
 
 std::vector<double> AsianOption::getTimeSteps() const
@@ -11,16 +35,14 @@ std::vector<double> AsianOption::getTimeSteps() const
     return _time_steps;
 }
 
-double AsianOption::payoffPath(const std::vector<double>& path) const
+double AsianOption::payoffPath(std::vector<double> path) const
 {
-    // h(chemin) = h(moyenne des prix), h etant le payoff(double) de la classe fille.
-    double somme = 0.0;
-    for (int k = 0; k < (int)path.size(); k++)
+    if (path.empty())
     {
-        somme += path[k];
+        throw std::invalid_argument("Le chemin doit contenir au moins un prix.");
     }
-    double moyenne = somme / path.size();
-    return payoff(moyenne);
+    const double average_price = std::accumulate(path.begin(), path.end(), 0.0) / path.size();
+    return payoff(average_price);
 }
 
 bool AsianOption::isAsianOption() const

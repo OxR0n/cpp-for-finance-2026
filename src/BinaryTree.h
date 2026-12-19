@@ -1,10 +1,13 @@
 #ifndef BINARYTREE_H
 #define BINARYTREE_H
 
-#include <vector>
+#include <algorithm>
+#include <cstddef>
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
 #include <string>
+#include <vector>
 
 // Arbre binaire generique utilise par la methode CRR.
 // Template : declaration ET definition dans le .h.
@@ -12,7 +15,7 @@ template <typename T>
 class BinaryTree
 {
 private:
-    int _depth;                          // N : nombre de pas de temps
+    int _depth;                         // N : nombre de pas de temps
     std::vector<std::vector<T>> _tree;   // ligne n : n + 1 noeuds
 
 public:
@@ -24,8 +27,6 @@ public:
     void display() const;
 };
 
-// ---------------- Implementation ----------------
-
 template <typename T>
 BinaryTree<T>::BinaryTree() : _depth(0)
 {
@@ -35,72 +36,78 @@ BinaryTree<T>::BinaryTree() : _depth(0)
 template <typename T>
 void BinaryTree<T>::setDepth(int depth)
 {
-    _depth = depth;
-    // resize gere lui-meme l'allocation et la liberation (STL).
-    _tree.resize(_depth + 1);
-    for (int n = 0; n <= _depth; n++)
+    if (depth < 0)
     {
-        _tree[n].resize(n + 1);
+        throw std::invalid_argument("La profondeur de l'arbre doit etre positive ou nulle.");
     }
+
+    const auto level_count = static_cast<std::size_t>(depth) + 1;
+    if (level_count < _tree.size())
+    {
+        _tree.resize(level_count);
+    }
+    else
+    {
+        _tree.reserve(level_count);
+        while (_tree.size() < level_count)
+        {
+            _tree.emplace_back(_tree.size() + 1);
+            _depth = static_cast<int>(_tree.size() - 1);
+        }
+    }
+    _depth = depth;
 }
 
 template <typename T>
 void BinaryTree<T>::setNode(int n, int i, T value)
 {
-    _tree[n][i] = value;
+    _tree.at(n).at(i) = value;
 }
 
 template <typename T>
 T BinaryTree<T>::getNode(int n, int i) const
 {
-    return _tree[n][i];
+    return _tree.at(n).at(i);
 }
 
 template <typename T>
 void BinaryTree<T>::display() const
 {
-    // Etape 1 : largeur maximale d'un noeud en nombre de caracteres
-    // (methode indiquee par le professeur de TD).
-    int largeur = 0;
-    for (int n = 0; n <= _depth; n++)
+    // Une largeur commune permet de centrer les noeuds, meme avec des valeurs de tailles differentes.
+    std::size_t node_width = 0;
+    for (const auto& level : _tree)
     {
-        for (int i = 0; i <= n; i++)
+        for (const auto& value : level)
         {
-            std::ostringstream flux;
-            flux << _tree[n][i];
-            int taille = (int)flux.str().size();
-            if (taille > largeur)
-            {
-                largeur = taille;
-            }
+            std::ostringstream output;
+            output << value;
+            node_width = std::max(node_width, output.str().size());
         }
     }
 
-    int pas = largeur + 2; // ecart entre deux noeuds voisins d'une meme ligne
-
-    // Etape 2 : affichage ligne par ligne, chaque noeud centre dans sa case.
-    for (int n = 0; n <= _depth; n++)
+    const std::size_t node_spacing = node_width + 2;
+    const auto depth = static_cast<std::size_t>(_depth);
+    for (std::size_t n = 0; n <= depth; n++)
     {
-        // Decalage de la ligne pour former la pyramide.
-        int decalage = (_depth - n) * pas / 2;
-        std::cout << std::string(decalage, ' ');
+        const auto& level = _tree[n];
+        const std::size_t indentation = (depth - n) * node_spacing / 2;
+        std::cout << std::string(indentation, ' ');
 
-        for (int i = 0; i <= n; i++)
+        for (std::size_t i = 0; i < level.size(); i++)
         {
-            std::ostringstream flux;
-            flux << _tree[n][i];
-            std::string texte = flux.str();
+            std::ostringstream output;
+            output << level[i];
+            const std::string label = output.str();
+            const std::size_t padding = node_width - label.size();
+            const std::size_t left_padding = padding / 2;
+            std::cout << std::string(left_padding, ' ') << label << std::string(padding - left_padding, ' ');
 
-            int gauche = (largeur - (int)texte.size()) / 2;
-            int droite = largeur - (int)texte.size() - gauche;
-            std::cout << std::string(gauche, ' ') << texte << std::string(droite, ' ');
-
-            if (i < n)
+            if (i + 1 < level.size())
             {
                 std::cout << "  ";
             }
         }
-        std::cout << std::endl;
+        std::cout << '\n';
     }
 }
 

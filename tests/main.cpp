@@ -2,7 +2,6 @@
 #include <vector>
 #include "CallOption.h"
 #include "PutOption.h"
-#include "EuropeanDigitalCallOption.h"
 #include "AsianCallOption.h"
 #include "AmericanPutOption.h"
 #include "BlackScholesPricer.h"
@@ -11,51 +10,54 @@
 
 int main()
 {
-    // Partie I : Black-Scholes
-    CallOption call(100.0, 1.0);
-    BlackScholesPricer bs(&call, 100.0, 0.05, 0.2);
-    std::cout << "BS call : " << bs() << ", delta : " << bs.delta() << std::endl;
+    const double spot = 100.0;
+    const double strike = 100.0;
+    const double expiry = 1.0;
+    const double rate = 0.05;
+    const double volatility = 0.2;
+    CallOption call(expiry, strike);
+    PutOption put(expiry, strike);
 
-    // Partie II : CRR
-    CRRPricer crr(&call, 5, 100.0, 0.1, -0.1, 0.05);
-    crr.compute();
-    std::cout << "CRR call : " << crr() << std::endl;
-    std::cout << "CRR closed form : " << crr(true) << std::endl;
+    // Comparaison des trois methodes sur le call et le put europeens.
+    EuropeanVanillaOption* options[] = {&call, &put};
+    for (EuropeanVanillaOption* option : options)
+    {
+        BlackScholesPricer bs(option, spot, rate, volatility);
+        CRRPricer crr(option, 150, spot, rate, volatility);
+        BlackScholesMCPricer mc(option, spot, rate, volatility);
+        mc.generate(100000);
+        const std::vector<double> confidence_interval = mc.confidenceInterval();
+
+        std::cout << (option == &call ? "Call europeen" : "Put europeen") << '\n'
+                  << "Black-Scholes : " << bs() << ", delta : " << bs.delta() << '\n'
+                  << "CRR : " << crr() << ", formule fermee : " << crr(true) << '\n'
+                  << "Monte Carlo : " << mc() << ", IC 95% : ["
+                  << confidence_interval[0] << ", " << confidence_interval[1] << "]\n";
+    }
 
     // Affichage de l'arbre (via un BinaryTree<double> rempli a la main)
-    BinaryTree<double> arbre;
-    arbre.setDepth(2);
-    arbre.setNode(0, 0, 0.0);
-    arbre.setNode(1, 0, 1.0);
-    arbre.setNode(1, 1, 36.0);
-    arbre.setNode(2, 0, 35.0);
-    arbre.setNode(2, 1, 902.0);
-    arbre.setNode(2, 2, 2.0);
-    arbre.display();
-
-    // Partie III : Monte Carlo
-    BlackScholesMCPricer mc(&call, 100.0, 0.05, 0.2);
-    mc.generate(100000);
-    std::cout << "MC call : " << mc() << " (" << mc.getNbPaths() << " chemins)" << std::endl;
-    std::vector<double> ic = mc.confidenceInterval();
-    std::cout << "IC 95% : [" << ic[0] << ", " << ic[1] << "]" << std::endl;
+    BinaryTree<double> tree;
+    tree.setDepth(2);
+    tree.setNode(0, 0, 0.0);
+    tree.setNode(1, 0, 1.0);
+    tree.setNode(1, 1, 36.0);
+    tree.setNode(2, 0, 35.0);
+    tree.setNode(2, 1, 902.0);
+    tree.setNode(2, 2, 2.0);
+    tree.display();
 
     // Option asiatique
-    std::vector<double> dates;
-    dates.push_back(0.25);
-    dates.push_back(0.5);
-    dates.push_back(0.75);
-    dates.push_back(1.0);
-    AsianCallOption asian(dates, 100.0);
-    BlackScholesMCPricer mc_asian(&asian, 100.0, 0.05, 0.2);
+    const std::vector<double> observation_times{0.25, 0.5, 0.75, 1.0};
+    AsianCallOption asian(observation_times, strike);
+    BlackScholesMCPricer mc_asian(&asian, spot, rate, volatility);
     mc_asian.generate(100000);
     std::cout << "MC asian : " << mc_asian() << std::endl;
 
     // Partie IV : americaine
-    AmericanPutOption am_put(100.0, 1.0);
-    CRRPricer crr_am(&am_put, 100, 100.0, 0.05, 0.2);
-    std::cout << "CRR americain : " << crr_am() << std::endl;
-    std::cout << "Exercice au noeud (0,0) : " << crr_am.getExercise(0, 0) << std::endl;
+    AmericanPutOption american_put(expiry, strike);
+    CRRPricer american_pricer(&american_put, 150, spot, rate, volatility);
+    std::cout << "CRR americain : " << american_pricer() << std::endl;
+    std::cout << "Exercice au noeud (0,0) : " << american_pricer.getExercise(0, 0) << std::endl;
 
     return 0;
 }

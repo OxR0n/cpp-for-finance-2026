@@ -46,7 +46,16 @@ Depuis la racine du projet :
 
 ```bash
 mkdir -p build
-clang++ -std=c++17 -Wall -Isrc src/*.cpp tests/test1.cpp -o build/test1 && ./build/test1
+g++ -std=c++17 -Isrc src/*.cpp tests/main.cpp -o build/projet
+./build/projet
+```
+
+Pour exécuter un test individuel, par exemple `tests/test1.cpp` :
+
+```bash
+g++ -std=c++17 -Isrc src/*.cpp tests/test1.cpp -o build/test1
+./build/test1
+```
 
 ## Rendu
 
