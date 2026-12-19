@@ -2,15 +2,27 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <stdexcept>
 
 namespace
 {
 constexpr double pi = 3.14159265358979323846;
+const double inv_sqrt_2 = 1.0 / std::sqrt(2.0);
+const double inv_sqrt_2pi = 1.0 / std::sqrt(2.0 * pi);
+
+Option* checkedOption(Option* option)
+{
+    if (option == nullptr)
+    {
+        throw std::invalid_argument("Le pricer Black-Scholes requiert une option.");
+    }
+    return option;
+}
 }
 
 BlackScholesPricer::BlackScholesPricer(EuropeanVanillaOption* option, double asset_price,
                                        double interest_rate, double volatility)
-    : _option(option), _asset_price(asset_price), _interest_rate(interest_rate),
+    : _option(checkedOption(option)), _asset_price(asset_price), _interest_rate(interest_rate),
       _volatility(volatility), _strike(option->_strike),
       _is_call(option->GetOptionType() == EuropeanVanillaOption::optionType::call), _is_digital(false)
 {
@@ -18,7 +30,7 @@ BlackScholesPricer::BlackScholesPricer(EuropeanVanillaOption* option, double ass
 
 BlackScholesPricer::BlackScholesPricer(EuropeanDigitalOption* option, double asset_price,
                                        double interest_rate, double volatility)
-    : _option(option), _asset_price(asset_price), _interest_rate(interest_rate),
+    : _option(checkedOption(option)), _asset_price(asset_price), _interest_rate(interest_rate),
       _volatility(volatility), _strike(option->_strike),
       _is_call(option->GetOptionType() == EuropeanDigitalOption::optionType::call), _is_digital(true)
 {
@@ -27,12 +39,12 @@ BlackScholesPricer::BlackScholesPricer(EuropeanDigitalOption* option, double ass
 double BlackScholesPricer::normalCDF(double x) const
 {
     // N(x) = 0.5 * erfc(-x / sqrt(2))
-    return 0.5 * std::erfc(-x / std::sqrt(2.0));
+    return 0.5 * std::erfc(-x * inv_sqrt_2);
 }
 
 double BlackScholesPricer::computeD1(double expiry, double total_volatility) const
 {
-    const double drift = _interest_rate + _volatility * _volatility / 2.0;
+    const double drift = _interest_rate + _volatility * _volatility * 0.5;
     return (std::log(_asset_price / _strike) + drift * expiry) / total_volatility;
 }
 
@@ -109,7 +121,8 @@ double BlackScholesPricer::delta() const
     }
 
     const double d2 = d1 - total_volatility;
-    const double density = std::exp(-d2 * d2 / 2.0) / std::sqrt(2.0 * pi);
+    // Delta du call digital : exp(-rT) * densite(d2) / (S * sigma * sqrt(T)).
+    const double density = std::exp(-d2 * d2 * 0.5) * inv_sqrt_2pi;
     const double digital_delta = std::exp(-_interest_rate * expiry) * density / (_asset_price * total_volatility);
     return _is_call ? digital_delta : -digital_delta;
 }

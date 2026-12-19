@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
-#include <utility>
 
 BlackScholesMCPricer::BlackScholesMCPricer(Option* option, double initial_price,
                                          double interest_rate, double volatility)
@@ -17,6 +16,7 @@ BlackScholesMCPricer::BlackScholesMCPricer(Option* option, double initial_price,
 
     const double expiry = _option->getExpiry();
     _discount_factor = std::exp(-interest_rate * expiry);
+    const double drift_rate = interest_rate - volatility * volatility * 0.5;
     std::vector<double> observation_times;
     if (_option->isAsianOption())
     {
@@ -29,12 +29,12 @@ BlackScholesMCPricer::BlackScholesMCPricer(Option* option, double initial_price,
     }
     else
     {
-        observation_times.push_back(expiry);
+        _terminal_step = {drift_rate * expiry, volatility * std::sqrt(expiry)};
+        return;
     }
 
     // Les coefficients de chaque pas sont les memes pour tous les chemins.
     _time_steps.reserve(observation_times.size());
-    const double drift_rate = interest_rate - volatility * volatility / 2.0;
     double previous_time = 0.0;
     for (double time : observation_times)
     {
@@ -51,22 +51,34 @@ int BlackScholesMCPricer::getNbPaths() const
 
 void BlackScholesMCPricer::generate(int nb_paths)
 {
+    const double inv_nb_steps = _time_steps.empty() ? 0.0 : 1.0 / _time_steps.size();
     for (int i = 0; i < nb_paths; i++)
     {
-        std::vector<double> path;
-        path.reserve(_time_steps.size());
         double asset_price = _initial_price;
-
-        for (const TimeStep& step : _time_steps)
+        double payoff;
+        if (_time_steps.empty())
         {
-            asset_price *= std::exp(step.drift + step.diffusion * MT::rand_norm());
-            path.push_back(asset_price);
+            asset_price *= std::exp(_terminal_step.drift + _terminal_step.diffusion * MT::rand_norm());
+            payoff = _option->payoff(asset_price);
+        }
+        else
+        {
+            // Le sujet impose la moyenne arithmetique dans AsianOption::payoffPath() (final).
+            double price_sum = 0.0;
+            for (const TimeStep& step : _time_steps)
+            {
+                asset_price *= std::exp(step.drift + step.diffusion * MT::rand_norm());
+                price_sum += asset_price;
+            }
+            payoff = _option->payoff(price_sum * inv_nb_steps);
         }
 
-        const double discounted_payoff = _discount_factor * _option->payoffPath(std::move(path));
-        _payoff_sum += discounted_payoff;
-        _squared_payoff_sum += discounted_payoff * discounted_payoff;
+        // Welford : mise a jour de la moyenne et de la somme des ecarts au carre.
+        const double discounted_payoff = _discount_factor * payoff;
         _nb_paths++;
+        const double delta = discounted_payoff - _mean_payoff;
+        _mean_payoff += delta / _nb_paths;
+        _payoff_m2 += delta * (discounted_payoff - _mean_payoff);
     }
 }
 
@@ -76,7 +88,7 @@ double BlackScholesMCPricer::operator()() const
     {
         throw std::logic_error("Prix indefini : aucun chemin genere.");
     }
-    return _payoff_sum / _nb_paths;
+    return _mean_payoff;
 }
 
 std::vector<double> BlackScholesMCPricer::confidenceInterval() const
@@ -87,9 +99,7 @@ std::vector<double> BlackScholesMCPricer::confidenceInterval() const
     }
 
     const double sample_size = _nb_paths;
-    const double mean = _payoff_sum / sample_size;
-    // L'arrondi peut donner une variance legerement negative pour un payoff constant.
-    const double variance = (_squared_payoff_sum - sample_size * mean * mean) / (sample_size - 1.0);
-    const double half_width = 1.96 * std::sqrt(std::max(variance, 0.0) / sample_size);
-    return {mean - half_width, mean + half_width};
+    const double denominator = sample_size * (sample_size - 1.0);
+    const double half_width = 1.96 * std::sqrt(std::max(_payoff_m2, 0.0) / denominator);
+    return {_mean_payoff - half_width, _mean_payoff + half_width};
 }

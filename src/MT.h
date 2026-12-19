@@ -7,9 +7,9 @@
 class MT
 {
 private:
-    std::mt19937 _generator;
+    static std::mt19937 _gen;
 
-    MT(); // constructeur prive : personne ne peut creer un MT directement
+    MT() {} // constructeur prive : personne ne peut creer un MT directement
 
     // Acces a l'unique instance.
     static MT& getInstance();

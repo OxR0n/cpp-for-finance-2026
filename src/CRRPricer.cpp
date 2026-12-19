@@ -8,40 +8,63 @@ CRRPricer::CRRPricer(Option* option, int depth, double asset_price,
     : _option(option), _depth(depth), _asset_price(asset_price),
       _up(up), _down(down), _interest_rate(interest_rate), _computed(false)
 {
+    validateInputs();
+    checkArbitrage();
+}
+
+CRRPricer::CRRPricer(Option* option, int depth, double asset_price,
+                     double r, double volatility)
+    : _option(option), _depth(depth), _asset_price(asset_price), _computed(false)
+{
+    validateInputs();
+    const double dt = option->getExpiry() / depth;
+    const double drift = (r + 0.5 * volatility * volatility) * dt;
+    const double diffusion = volatility * std::sqrt(dt);
+    _up = std::expm1(drift + diffusion);
+    _down = std::expm1(drift - diffusion);
+    _interest_rate = std::expm1(r * dt);
+    checkArbitrage();
+}
+
+void CRRPricer::validateInputs() const
+{
+    if (_option == nullptr)
+    {
+        throw std::invalid_argument("Le pricer CRR requiert une option.");
+    }
+    if (_depth < 0)
+    {
+        throw std::invalid_argument("La profondeur de l'arbre doit etre positive ou nulle.");
+    }
+
     // Une option asiatique depend du chemin : incompatible avec CRR.
     if (_option->isAsianOption())
     {
         throw std::invalid_argument("CRR ne peut pas pricer une option asiatique.");
     }
+}
 
+void CRRPricer::checkArbitrage() const
+{
     // Condition de non-arbitrage : D < R < U.
-    if (!(down < interest_rate && interest_rate < up))
+    if (!(_down < _interest_rate && _interest_rate < _up))
     {
         throw std::invalid_argument("Non-arbitrage viole : il faut D < R < U.");
     }
-
-    _tree.setDepth(depth);
-    _exercise.setDepth(depth);
-}
-
-// Constructeur delegue (C++11) : on calcule U, D, R puis on appelle l'autre constructeur.
-CRRPricer::CRRPricer(Option* option, int depth, double asset_price,
-                     double r, double volatility)
-    : CRRPricer(option, depth, asset_price,
-        std::expm1((r + volatility * volatility / 2.0) * (option->getExpiry() / depth)
-                   + volatility * std::sqrt(option->getExpiry() / depth)),
-        std::expm1((r + volatility * volatility / 2.0) * (option->getExpiry() / depth)
-                   - volatility * std::sqrt(option->getExpiry() / depth)),
-        std::expm1(r * (option->getExpiry() / depth)))
-{
 }
 
 void CRRPricer::compute()
 {
     const double up_probability = (_interest_rate - _down) / (_up - _down);
     const double down_probability = 1.0 - up_probability;
-    const double risk_free_growth = 1.0 + _interest_rate;
+    const double discount_factor = 1.0 / (1.0 + _interest_rate);
     const bool is_american = _option->isAmericanOption();
+
+    _tree.setDepth(_depth);
+    if (is_american)
+    {
+        _exercise.setDepth(_depth);
+    }
 
     // On reutilise les puissances des facteurs 1 + U et 1 + D a chaque niveau.
     std::vector<double> up_prices(_depth + 1);
@@ -69,13 +92,14 @@ void CRRPricer::compute()
         {
             const double continuation_value = (up_probability * _tree.getNode(n + 1, i + 1)
                                              + down_probability * _tree.getNode(n + 1, i))
-                                            / risk_free_growth;
+                                            * discount_factor;
             double option_value = continuation_value;
 
             if (is_american)
             {
                 const double asset_price = up_prices[i] * down_factors[n - i];
                 const double exercise_value = _option->payoff(asset_price);
+                // A egalite avec la continuation, on choisit l'exercice immediat.
                 const bool should_exercise = exercise_value >= continuation_value;
                 _exercise.setNode(n, i, should_exercise);
                 option_value = should_exercise ? exercise_value : continuation_value;
@@ -98,6 +122,14 @@ double CRRPricer::get(int n, int i)
 
 bool CRRPricer::getExercise(int n, int i)
 {
+    if (n < 0 || n > _depth || i < 0 || i > n)
+    {
+        throw std::out_of_range("Indice de noeud hors de l'arbre CRR.");
+    }
+    if (!_option->isAmericanOption())
+    {
+        return false;
+    }
     if (!_computed)
     {
         compute();

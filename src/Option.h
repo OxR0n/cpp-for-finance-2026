@@ -6,7 +6,7 @@
 // Classe abstraite de base pour toutes les options du projet.
 class Option
 {
-private:
+protected:
     double _expiry;
 
 public:

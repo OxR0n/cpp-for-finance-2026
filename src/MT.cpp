@@ -1,13 +1,6 @@
 #include "MT.h"
 
-namespace
-{
-constexpr std::mt19937::result_type seed = 1984;
-}
-
-MT::MT() : _generator(seed)
-{
-}
+std::mt19937 MT::_gen(1984);
 
 MT& MT::getInstance()
 {
@@ -18,17 +11,18 @@ MT& MT::getInstance()
 
 void MT::reseed()
 {
-    getInstance()._generator.seed(seed);
+    std::random_device rd;
+    _gen.seed(1984);
 }
 
 double MT::rand_unif()
 {
     std::uniform_real_distribution<double> distribution(0.0, 1.0);
-    return distribution(getInstance()._generator);
+    return distribution(getInstance()._gen);
 }
 
 double MT::rand_norm()
 {
     std::normal_distribution<double> distribution(0.0, 1.0);
-    return distribution(getInstance()._generator);
+    return distribution(getInstance()._gen);
 }

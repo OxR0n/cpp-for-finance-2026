@@ -8,7 +8,7 @@
 class BlackScholesPricer
 {
 private:
-    Option* _option; // pointeur non proprietaire : on ne le detruit pas
+    Option* _option; // Pointeur non proprietaire, l'option doit rester vivante pendant l'utilisation du pricer.
     double _asset_price;
     double _interest_rate;
     double _volatility;
