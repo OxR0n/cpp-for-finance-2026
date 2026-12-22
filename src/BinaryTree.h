@@ -10,29 +10,39 @@
 #include <vector>
 
 // Arbre binaire generique utilise par la methode CRR.
-// Template : declaration ET definition dans le .h.
+// Classe template : la declaration ET la definition sont dans le .h.
 template <typename T>
 class BinaryTree
 {
 private:
     int _depth;                         // N : nombre de pas de temps
-    std::vector<std::vector<T>> _tree;   // ligne n : n + 1 noeuds
+    std::vector<std::vector<T>> _tree;   // le niveau n contient n + 1 noeuds
 
 public:
+    // Constructeur : cree un arbre de profondeur 0 (un seul noeud).
     BinaryTree();
 
+    // Change la profondeur N et redimensionne l'arbre.
     void setDepth(int depth);
+    // Ecrit la valeur au noeud (n, i).
     void setNode(int n, int i, T value);
+    // Lit la valeur au noeud (n, i).
     T getNode(int n, int i) const;
+    // Affiche l'arbre sous forme de triangle dans la console.
     void display() const;
 };
 
+// Constructeur : on part d'un arbre de profondeur 0.
 template <typename T>
 BinaryTree<T>::BinaryTree() : _depth(0)
 {
     setDepth(0);
 }
 
+// L'arbre a depth + 1 niveaux et le niveau n a n + 1 cases.
+// Si on reduit la profondeur, resize() supprime les niveaux en trop.
+// Si on l'augmente, on ajoute les nouveaux niveaux un par un (remplis avec T()).
+// Les valeurs deja presentes dans les niveaux gardes ne sont pas effacees.
 template <typename T>
 void BinaryTree<T>::setDepth(int depth)
 {
@@ -58,22 +68,27 @@ void BinaryTree<T>::setDepth(int depth)
     _depth = depth;
 }
 
+// On ecrit dans _tree[n][i]. at() leve une exception si l'indice est hors de l'arbre.
 template <typename T>
 void BinaryTree<T>::setNode(int n, int i, T value)
 {
     _tree.at(n).at(i) = value;
 }
 
+// On renvoie _tree[n][i]. at() leve une exception si l'indice est hors de l'arbre.
 template <typename T>
 T BinaryTree<T>::getNode(int n, int i) const
 {
     return _tree.at(n).at(i);
 }
 
+// Affichage en triangle :
+// 1) on cherche la valeur la plus longue pour donner la meme largeur a tous les noeuds,
+// 2) on decale chaque ligne vers la droite pour centrer le triangle,
+// 3) on ecrit les valeurs de la ligne, chacune centree dans sa case.
 template <typename T>
 void BinaryTree<T>::display() const
 {
-    // Une largeur commune permet de centrer les noeuds, meme avec des valeurs de tailles differentes.
     std::size_t node_width = 0;
     for (const auto& level : _tree)
     {

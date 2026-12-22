@@ -3,12 +3,14 @@
 
 #include "Option.h"
 
-// Classe abstraite : option americaine (exercice possible a tout instant).
+// Classe abstraite : option americaine (on peut l'exercer a tout moment avant T).
 class AmericanOption : public Option
 {
 public:
-    using Option::Option; // on reutilise le constructeur de Option
+    // On reutilise directement le constructeur de Option.
+    using Option::Option;
 
+    // Une option americaine renvoie true.
     bool isAmericanOption() const override;
 };
 

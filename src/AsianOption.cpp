@@ -5,6 +5,8 @@
 
 namespace
 {
+// Fonction d'aide : verifie que les dates sont valides (non vides, >= 0, croissantes)
+// et renvoie la derniere date, qui sert d'echeance T.
 double lastObservationTime(const std::vector<double>& time_steps)
 {
     if (time_steps.empty())
@@ -25,16 +27,21 @@ double lastObservationTime(const std::vector<double>& time_steps)
 }
 }
 
+// Constructeur : l'echeance passee a Option est la derniere date d'observation,
+// puis on stocke toutes les dates.
 AsianOption::AsianOption(const std::vector<double>& time_steps)
     : Option(lastObservationTime(time_steps)), _time_steps(time_steps)
 {
 }
 
+// Getter des dates d'observation.
 std::vector<double> AsianOption::getTimeSteps() const
 {
     return _time_steps;
 }
 
+// On fait la moyenne arithmetique des prix du chemin avec std::accumulate,
+// puis on applique le payoff de l'option (call ou put) a cette moyenne.
 double AsianOption::payoffPath(std::vector<double> path) const
 {
     if (path.empty())
@@ -45,6 +52,7 @@ double AsianOption::payoffPath(std::vector<double> path) const
     return payoff(average_price);
 }
 
+// Une option asiatique renvoie true (utilise par CRR pour la refuser).
 bool AsianOption::isAsianOption() const
 {
     return true;

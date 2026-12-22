@@ -7,21 +7,25 @@
 class MT
 {
 private:
-    static std::mt19937 _gen;
+    static std::mt19937 _gen; // l'unique generateur, partage par tout le programme
 
-    MT() {} // constructeur prive : personne ne peut creer un MT directement
+    // Constructeur prive : impossible de creer un MT depuis l'exterieur.
+    MT() {}
 
-    // Acces a l'unique instance.
+    // Renvoie l'unique instance de MT (creee au premier appel).
     static MT& getInstance();
 
-    // On interdit la copie et l'affectation pour garantir l'unicite.
+    // Copie et affectation interdites : on ne peut pas dupliquer le generateur.
     MT(const MT&) = delete;
     MT& operator=(const MT&) = delete;
 
 public:
-    static void reseed(); // Redemarre la sequence de tirages a partir de la graine fixe.
-    static double rand_unif(); // U([0, 1])
-    static double rand_norm(); // N(0, 1)
+    // Redemarre la sequence de tirages a partir de la graine fixe.
+    static void reseed();
+    // Tire un nombre suivant la loi uniforme U([0, 1]).
+    static double rand_unif();
+    // Tire un nombre suivant la loi normale N(0, 1).
+    static double rand_norm();
 };
 
 #endif

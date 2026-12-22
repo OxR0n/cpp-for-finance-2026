@@ -7,22 +7,23 @@
 class EuropeanVanillaOption : public Option
 {
 private:
-    double _strike;
+    double _strike; // prix d'exercice K
 
-    // Le pricer Black-Scholes a besoin du strike : on lui donne l'amitie.
+    // BlackScholesPricer est une classe amie : elle peut lire _strike directement.
     friend class BlackScholesPricer;
 
 protected:
-    // Getter protected : les classes filles (CallOption, PutOption)
-    // peuvent lire le strike sans le rendre public.
+    // Renvoie le strike. Protected : seules les classes filles (call, put) y ont acces.
     double getStrike() const;
 
 public:
+    // Type de l'option : call ou put.
     enum class optionType { call, put };
 
+    // Constructeur : appelle celui de Option et verifie que T et K sont >= 0.
     EuropeanVanillaOption(double expiry, double strike);
 
-    // Chaque classe fille dira si elle est un call ou un put.
+    // Renvoie call ou put. Pure virtuelle : definie dans CallOption et PutOption.
     virtual optionType GetOptionType() const = 0;
 };
 

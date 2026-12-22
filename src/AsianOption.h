@@ -4,20 +4,24 @@
 #include "Option.h"
 #include <vector>
 
-// Classe abstraite : option asiatique (payoff sur la moyenne du chemin).
+// Classe abstraite : option asiatique (le payoff depend de la moyenne du chemin).
 class AsianOption : public Option
 {
 private:
-    std::vector<double> _time_steps; // (t1, ..., tm)
+    std::vector<double> _time_steps; // dates d'observation (t1, ..., tm)
 
 public:
+    // Constructeur : prend les dates d'observation, l'echeance est la derniere date tm.
     AsianOption(const std::vector<double>& time_steps);
 
+    // Renvoie les dates d'observation (t1, ..., tm).
     std::vector<double> getTimeSteps() const;
 
-    // La formule du payoff sur le chemin est commune a toutes les options asiatiques.
+    // Payoff sur le chemin : h(moyenne des S_tk).
+    // "final" : les classes filles ne peuvent plus la redefinir.
     double payoffPath(std::vector<double> path) const override final;
 
+    // Une option asiatique renvoie true.
     bool isAsianOption() const override;
 };
 
